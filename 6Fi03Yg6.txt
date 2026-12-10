@@ -1,0 +1,899 @@
+# Complete Kafka SPA Lab – Programs 1 to 10
+
+Windows 10/11 | PowerShell | Kafka 4.3.1 | Python | confluent-kafka
+
+I'll give you the complete practical-exam workflow, starting from switching on your PC, opening PowerShell, starting Kafka, creating topics, and running every program.
+
+You can use this as your lab manual during practice.
+
+# PART 1 – Starting everything from the beginning
+
+## Step 1. Switch on your PC and open PowerShell
+
+Open Windows PowerShell.
+
+You should see something similar to:
+
+powershell
+
+```powershell
+PS C:\Users\YourUsername>
+```
+
+## Step 2. Go to KafkaSPALab
+
+Execute:
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+```
+
+## Step 3. Load the Kafka environment
+
+Execute:
+
+powershell
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
+. .\env.ps1
+```
+
+The dot and space before `.\env.ps1` are important.
+
+Expected output:
+
+text
+
+```text
+Kafka SPA Lab environment loaded
+openjdk version "25.0.5"
+```
+
+## Step 4. Verify Java and Python
+
+powershell
+
+```powershell
+java -version
+python --version
+```
+
+Check the Kafka Python library:
+
+powershell
+
+```powershell
+python -m pip show confluent-kafka
+```
+
+If it is missing, install it:
+
+powershell
+
+```powershell
+python -m pip install confluent-kafka==2.16.1
+```
+
+## Step 5. Check your program folder
+
+Your Python files should be inside:
+
+text
+
+```text
+C:\Users\YourUsername\Downloads\kafkaprograms
+```
+
+The folder should contain:
+
+kafkaprograms
+
+config.py
+
+create\_topics.py
+
+prog1a\_hello\_producer.py
+
+prog1b\_hello\_consumer.py
+
+prog2\_async\_producer\_callback.py
+
+prog3\_iot\_json\_producer.py
+
+prog4\_iot\_json\_consumer.py
+
+prog5\_reliable\_payment\_producer.py
+
+prog6\_transactional\_producer.py
+
+prog7\_manual\_commit\_consumer.py
+
+prog8\_word\_count\_streams.py
+
+prog9\_stock\_stats\_streams.py
+
+prog10\_high\_temp\_alert\_streams.py
+
+Make sure the filenames match the commands below.
+
+# PART 2 – Start the Kafka broker
+
+## Step 6. Open PowerShell Terminal 1
+
+Execute:
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+
+cd C:\KafkaSPALab\tools\kafka
+
+.\bin\windows\kafka-server-start.bat .\config\server.properties
+```
+
+You should see Kafka startup logs.
+
+Broker runningKeep Terminal 1 open throughout your practical.
+
+Do not close it. Do not press Ctrl+C until you finish all programs.
+
+Your broker address is:
+
+text
+
+```text
+localhost:9092
+```
+
+# PART 3 – Verify Kafka and create all topics
+
+## Step 7. Open PowerShell Terminal 2
+
+Load the environment:
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+```
+
+Check the broker:
+
+powershell
+
+```powershell
+.\tools\kafka\bin\windows\kafka-broker-api-versions.bat --bootstrap-server localhost:9092
+```
+
+If it displays the supported Kafka APIs, your broker is working.
+
+## Step 8. Create all topics
+
+You have already been given `create_topics.py`.
+
+Run it:
+
+powershell
+
+```powershell
+cd "$HOME\Downloads\kafkaprograms"
+
+python create_topics.py
+```
+
+This creates all 12 topics with:
+
+- 3 partitions per topic.
+- Replication factor 1.
+
+Expected output will look like:
+
+text
+
+```text
+Created topic: demo.topic
+Created topic: async-topic
+Created topic: iot-sensor-data
+Created topic: payment-transactions
+...
+Topics on the broker:
+```
+
+If a topic already exists, it prints `Already exists`.
+
+Important: Run this once before starting the practical programs. You don't need to recreate topics before every program.
+
+## Step 9. Verify all topics
+
+In Terminal 2:
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+
+.\tools\kafka\bin\windows\kafka-topics.bat --bootstrap-server localhost:9092 --list
+```
+
+You should see:
+
+text
+
+```text
+demo.topic
+async-topic
+iot-sensor-data
+payment-transactions
+debit-events
+credit-events
+orders
+text-input
+word-count-output
+stock-prices
+stock-stats
+high-temp-alerts
+```
+
+# PART 4 – Run Programs 1 to 10
+
+Before running any Python program, remember the following command sequence for every new PowerShell terminal:
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+
+cd "$HOME\Downloads\kafkaprograms"
+```
+
+I'll call this the common setup below. Run it in every new terminal before executing Python.
+
+## Program 1(a) – Simple Kafka Producer
+
+Purpose: Sends 10 Hello World messages to `demo.topic` without message keys.
+
+TERMINAL 2
+
+powershell
+
+```powershell
+python prog1a_hello_producer.py
+```
+
+Expected output:
+
+text
+
+```text
+Sent: Hello World 1
+Sent: Hello World 2
+Sent: Hello World 3
+...
+Sent: Hello World 10
+
+All messages published to 'demo.topic'.
+```
+
+## Program 1(b) – Simple Kafka Consumer
+
+Purpose: Reads messages from `demo.topic`.
+
+Open a new terminal and perform the common setup.
+
+TERMINAL 3
+
+powershell
+
+```powershell
+python prog1b_hello_consumer.py
+```
+
+Expected output:
+
+text
+
+```text
+Listening on 'demo.topic' ...
+
+Received: Hello World 1
+Received: Hello World 2
+Received: Hello World 3
+...
+```
+
+The consumer uses:
+
+python
+
+```python
+"auto.offset.reset": "earliest"
+```
+
+This means it starts at the earliest available offset if its consumer group has no committed offset.
+
+Press `Ctrl+C` to stop.
+
+Practical tip: Run the producer first, then the consumer. If you want to observe messages arriving live, start the consumer first and then run the producer.
+
+## Program 2 – Asynchronous Producer with Callback
+
+Purpose: Sends messages asynchronously and confirms delivery using callback functions.
+
+TERMINAL 2
+
+Common setup, then:
+
+powershell
+
+```powershell
+python prog2_async_producer_callback.py
+```
+
+Expected output:
+
+text
+
+```text
+Sent (not yet confirmed): Async message 1
+[CALLBACK] Delivered 'Async message 1'
+...
+Waiting for remaining delivery confirmations...
+All messages confirmed.
+```
+
+To verify the messages, open another terminal.
+
+TERMINAL 3 – OPTIONAL CONSUMER
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+
+.\tools\kafka\bin\windows\kafka-console-consumer.bat --bootstrap-server localhost:9092 --topic async-topic --from-beginning
+```
+
+Press `Ctrl+C` to stop.
+
+## Program 3 – IoT JSON Producer
+
+Purpose: Generates random temperature and humidity readings and publishes JSON messages.
+
+TERMINAL 2
+
+powershell
+
+```powershell
+python prog3_iot_json_producer.py
+```
+
+Expected output:
+
+text
+
+```text
+Publishing sensor data to 'iot-sensor-data'
+(threshold = 40.0 C)
+
+Sent: {"sensor_id": "sensor-1", "temperature": 45.2, ...}
+
+*** ALERT: sensor-1 temperature 45.2 C exceeds 40.0 C ***
+```
+
+This program runs continuously.
+
+Press `Ctrl+C` to stop.
+
+## Program 4 – IoT JSON Consumer
+
+Purpose: Reads JSON sensor messages, deserializes them and generates alerts for high temperatures.
+
+You need Program 3 running simultaneously.
+
+TERMINAL 2 – PRODUCER
+
+powershell
+
+```powershell
+python prog3_iot_json_producer.py
+```
+
+TERMINAL 3 – CONSUMER
+
+Open another PowerShell window, perform common setup, and execute:
+
+powershell
+
+```powershell
+python prog4_iot_json_consumer.py
+```
+
+Expected consumer output:
+
+text
+
+```text
+sensor-1: temperature=45.2 C, humidity=65.4%
+
+*** ALERT: High temperature on sensor-1: 45.2 C ***
+```
+
+Press `Ctrl+C` in both terminals when finished.
+
+## Program 5 – Reliable Payment Producer
+
+Purpose: Demonstrates reliable message delivery using ACKS, RETRIES, IDEMPOTENCE and BATCHING.
+
+TERMINAL 2
+
+powershell
+
+```powershell
+python prog5_reliable_payment_producer.py
+```
+
+It publishes 20 payment transactions.
+
+Expected output:
+
+text
+
+```text
+Producer configuration:
+acks = all
+retries = 5
+retry.backoff.ms = 500
+enable.idempotence = True
+linger.ms = 100
+batch.size = 16384
+
+Queued TXN1001
+ACK received: TXN1001
+...
+Summary: 20 delivered, 0 failed
+```
+
+The exact transaction amounts and statuses are randomly generated.
+
+## Program 6 – Transactional Producer
+
+Purpose: Demonstrates atomic transactions using DEBIT and CREDIT events.
+
+You have three commands to demonstrate.
+
+### A. Successful transaction
+
+TERMINAL 2
+
+powershell
+
+```powershell
+python prog6_transactional_producer.py
+```
+
+Expected:
+
+text
+
+```text
+Transaction TXN-XXXXXXXX started
+Debit event sent
+Credit event sent
+COMMITTED: both debit and credit are now visible.
+```
+
+### B. Simulate failure
+
+powershell
+
+```powershell
+python prog6_transactional_producer.py --fail
+```
+
+Expected:
+
+text
+
+```text
+Transaction TXN-XXXXXXXX started
+Debit event sent
+ERROR: Simulated failure before credit event!
+ABORTED: neither debit nor credit ... will be visible
+```
+
+### C. Read committed transactions
+
+Open a new terminal and perform common setup.
+
+TERMINAL 3 – READER
+
+powershell
+
+```powershell
+python prog6_transactional_producer.py --read
+```
+
+It reads from:
+
+- `debit-events`
+- `credit-events`
+
+It uses:
+
+python
+
+```python
+"isolation.level": "read_committed"
+```
+
+This hides aborted transactional records.
+
+Press `Ctrl+C` to stop the reader.
+
+Important for Program 6
+
+Your Kafka installation has one broker. Before testing transactions, check `C:\KafkaSPALab\tools\kafka\config\server.properties`.
+
+The transaction state log replication factor must be suitable for one broker. If the settings are absent, add:
+
+properties
+
+```properties
+transaction.state.log.replication.factor=1
+transaction.state.log.min.isr=1
+```
+
+Restart Kafka after changing the configuration. Do not format or delete Kafka data.
+
+## Program 7 – Manual Offset Commit
+
+Purpose: Demonstrates at-least-once message processing.
+
+This requires three stages.
+
+### A. Produce 10 orders
+
+TERMINAL 2
+
+powershell
+
+```powershell
+python prog7_manual_commit_consumer.py --produce
+```
+
+### B. Simulate consumer crash
+
+TERMINAL 3
+
+powershell
+
+```powershell
+python prog7_manual_commit_consumer.py --crash-after 3
+```
+
+Expected:
+
+text
+
+```text
+Received order 1
+Processing order 1
+Offset 1 committed
+
+Received order 2
+Processing order 2
+Offset 2 committed
+
+Received order 3
+Processing order 3
+Offset 3 committed
+
+Received order 4
+Processing order 4
+
+!!! Simulated CRASH after processing but BEFORE commit !!!
+```
+
+### C. Restart consumer
+
+TERMINAL 4
+
+powershell
+
+```powershell
+python prog7_manual_commit_consumer.py
+```
+
+Expected:
+
+text
+
+```text
+Received order 4
+Processing order 4
+Offset 4 committed
+```
+
+Order 4 is processed again because it was not committed before the simulated crash.
+
+Press `Ctrl+C` to stop.
+
+## Program 8 – Word Count Stream Processing
+
+Purpose: Reads sentences, splits them into words, filters stop words and calculates word frequencies.
+
+You need two terminals.
+
+### A. Start the word count application
+
+TERMINAL 2 – APPLICATION
+
+powershell
+
+```powershell
+python prog8_word_count_streams.py
+```
+
+### B. Send sentences
+
+TERMINAL 3 – PRODUCER
+
+powershell
+
+```powershell
+python prog8_word_count_streams.py --produce
+```
+
+Now type:
+
+text
+
+```text
+Kafka is amazing
+Kafka is distributed
+I love Kafka
+```
+
+Expected application output:
+
+text
+
+```text
+Input: "Kafka is amazing"
+Updated counts: {'kafka': 1, 'amazing': 1}
+
+Input: "Kafka is distributed"
+Updated counts: {'kafka': 2, 'distributed': 1}
+```
+
+Press Enter on an empty line to stop the sentence producer.
+
+Press `Ctrl+C` to stop the word count application.
+
+## Program 9 – Real-Time Stock Market Statistics
+
+Purpose: Generates stock prices and calculates minimum, maximum and average prices.
+
+You need two terminals.
+
+### A. Start the stock statistics application
+
+TERMINAL 2 – APPLICATION
+
+powershell
+
+```powershell
+python prog9_stock_stats_streams.py
+```
+
+### B. Start stock price producer
+
+TERMINAL 3 – PRODUCER
+
+powershell
+
+```powershell
+python prog9_stock_stats_streams.py --produce
+```
+
+Expected application output:
+
+text
+
+```text
+INFY      last=1502.50  min=1502.50  max=1502.50  avg=1502.50  n=1
+
+TCS       last=3805.20  min=3805.20  max=3805.20  avg=3805.20  n=1
+
+RELIANCE  last=2910.50  min=2910.50  max=2910.50  avg=2910.50  n=1
+```
+
+The values will change because prices are randomly generated.
+
+Press `Ctrl+C` in both terminals to stop.
+
+## Program 10 – High Temperature Alert System
+
+Purpose: Reads IoT sensor data, filters high temperatures and publishes alerts to another topic.
+
+You need three terminals.
+
+## Terminal 2 – IoT sensor producer
+
+powershell
+
+```powershell
+python prog3_iot_json_producer.py
+```
+
+This generates sensor readings.
+
+## Terminal 3 – Alert processing application
+
+powershell
+
+```powershell
+python prog10_high_temp_alert_streams.py
+```
+
+This filters readings where temperature exceeds 40°C and publishes alerts.
+
+## Terminal 4 – Alert consumer
+
+powershell
+
+```powershell
+python prog10_high_temp_alert_streams.py --alerts
+```
+
+This reads and displays the alerts.
+
+Expected output in Terminal 4:
+
+text
+
+```text
+!!! HIGH_TEMPERATURE: sensor-1 = 46.5 C
+(threshold 40.0 C)
+```
+
+Press `Ctrl+C` in all three terminals to stop.
+
+# PART 5 – Quick reference: Which terminals are required?
+
+This is the most important table to remember during your practical exam.
+
+| Program | Terminal 2 | Terminal 3 | Terminal 4 |
+| --- | --- | --- | --- |
+| 1 | Producer | Consumer | — |
+| 2 | Producer | Optional consumer | — |
+| 3 | Producer | — | — |
+| 4 | Program 3 producer | Program 4 consumer | — |
+| 5 | Producer | Optional consumer | — |
+| 6 | Transaction producer | Transaction reader | — |
+| 7 | Produce orders | Crash consumer | Restart consumer |
+| 8 | Word count app | Sentence producer | — |
+| 9 | Stock stats app | Stock producer | — |
+| 10 | Sensor producer | Alert app | Alert reader |
+
+Terminal 1 is always reserved for the Kafka broker.
+
+# PART 6 – Important commands to remember
+
+## Start Kafka
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+
+cd C:\KafkaSPALab\tools\kafka
+.\bin\windows\kafka-server-start.bat .\config\server.properties
+```
+
+## Run Python programs
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+. .\env.ps1
+
+cd "$HOME\Downloads\kafkaprograms"
+
+python filename.py
+```
+
+## List Kafka topics
+
+powershell
+
+```powershell
+cd C:\KafkaSPALab
+
+.\tools\kafka\bin\windows\kafka-topics.bat --bootstrap-server localhost:9092 --list
+```
+
+## Stop Kafka
+
+Go to Terminal 1 and press:
+
+text
+
+```text
+Ctrl + C
+```
+
+Do not delete the Kafka `data` folder or run `kafka-storage.bat format` during normal practical use.
+
+# PART 7 – Important corrections and exam precautions
+
+There are a few things worth knowing before your practical:
+
+1. Topic creation: Your `create_topics.py` creates all 12 topics. Run it once after starting Kafka. You don't need to create each topic manually.
+2. Three partitions: Your topic creation program uses 3 partitions and replication factor 1. This is appropriate for your single-broker lab.
+3. Consumer groups: Programs 1, 4, 7, 8, 9 and 10 use consumer groups. Previously committed offsets can affect what you see when restarting.
+4. Program 6: Requires the single-broker transaction settings described above.
+5. Programs 8, 9 and 10: These demonstrate Kafka Streams-style processing in Python using a consumer and producer, rather than the native Kafka Streams Java API.
+6. Program 7: Your simulated crash is a controlled early exit, not an actual forced process termination.
+
+# PART 8 – Your complete practical checklist
+
+Use this checklist on the day of your exam.
+
+Practical preparation
+
+0/19 completed
+
+[ ]Switch on PC and open PowerShell
+
+[ ]Navigate to C:\\KafkaSPALab
+
+[ ]Load environment using . .\\env.ps1
+
+[ ]Verify Java and Python versions
+
+[ ]Check confluent-kafka installation
+
+[ ]Start Kafka broker in Terminal 1
+
+[ ]Open Terminal 2 and run create\_topics.py
+
+[ ]Verify all 12 topics
+
+[ ]Run Program 1(a) and 1(b)
+
+[ ]Run Program 2
+
+[ ]Run Programs 3 and 4 together
+
+[ ]Run Program 5
+
+[ ]Run Program 6 (commit, fail and read)
+
+[ ]Run Program 7 (produce, crash and restart)
+
+[ ]Run Program 8 (application and producer)
+
+[ ]Run Program 9 (application and producer)
+
+[ ]Run Program 10 (three terminals)
+
+[ ]Stop all programs using Ctrl+C
+
+[ ]Stop Kafka broker last
+
+ Reset checklist
+
+My final advice: Practise Programs 1, 2, 5 and 7 first because they cover the fundamental producer, consumer, callbacks, reliability and offset-commit concepts. Then practise the IoT and stream-processing programs.
+
+One important distinction: your pasted code should be saved as separate `.py` files, not combined into one Python file. Keep `config.py` and `create_topics.py` separate as well.
